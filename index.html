@@ -130,6 +130,7 @@
   .scratch .card { transform: none !important; }
   @media (orientation: landscape) and (max-height: 540px) { .scene { width: calc(92dvh * .625); } .row { position: static; } #agenda { top: 87%; right: max(12px, env(safe-area-inset-right)); } }
   .scene img { -webkit-user-drag: none; -webkit-touch-callout: none; pointer-events: none; }
+  .food .face:not(.back) .fx1 { opacity: .1; } .food .face:not(.back) .fx2 { opacity: .04; } .food .face:not(.back) .glit { opacity: .35; }
 </style>
 </head>
 <body>
@@ -333,6 +334,8 @@ agenda.addEventListener('click', () => {
 const vrSrc = front.getAttribute('src');
 const isVr = () => document.body.classList.toggle('vr', front.getAttribute('src') === vrSrc);
 new MutationObserver(isVr).observe(front, { attributes: true, attributeFilter: ['src'] }); isVr();
+const isFood = () => scene.classList.toggle('food', front.getAttribute('src') === 'repas-web.webp');
+new MutationObserver(isFood).observe(front, { attributes: true, attributeFilter: ['src'] });
 </script>
 </body>
 </html>
