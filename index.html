@@ -131,15 +131,6 @@
   @media (orientation: landscape) and (max-height: 540px) { .scene { width: calc(92dvh * .625); } .row { position: static; } #agenda { top: 87%; right: max(12px, env(safe-area-inset-right)); } }
   .scene img { -webkit-user-drag: none; -webkit-touch-callout: none; pointer-events: none; }
   .food .face:not(.back) .fx1 { opacity: .1; } .food .face:not(.back) .fx2 { opacity: .04; } .food .face:not(.back) .glit { opacity: .35; }
-  /* version allégée pour Firefox */
-  .lite .rays { animation: none; width: 140vmax; height: 140vmax; margin: -70vmax; -webkit-mask-image: none; mask-image: none;
-    background: radial-gradient(circle, #ffd86b26, #0000 45%); }
-  .lite .fx2, .lite .glit { display: none; }
-  .lite .fx1, .lite .glare { mix-blend-mode: normal; }
-  .lite .holo .fx1 { opacity: .08; background-size: 200% 200%; }
-  .lite .holo .glare { opacity: .25; }
-  .lite .face { background: linear-gradient(135deg, #ffd86b, #fff, #35d6ff, #b16cff, #ff5fb8, #ffd86b); }
-  .lite .spin .edge:nth-child(even), .lite .layers .layer:nth-child(even) { display: none; }
 </style>
 </head>
 <body>
@@ -176,8 +167,6 @@
 <div class="flash"></div>
 <canvas></canvas>
 <script>
-const lite = /firefox/i.test(navigator.userAgent);
-document.documentElement.classList.toggle('lite', lite);
 const $ = s => document.querySelector(s), rnd = Math.random;
 const scene = $('.scene'), pack = $('.pack'), card = $('.card'), spin = $('.spin');
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -216,9 +205,8 @@ addEventListener('pointermove', e => {
   const r = scene.getBoundingClientRect();
   tilt(clamp((e.clientX - r.left) / r.width), clamp((e.clientY - r.top) / r.height));
 });
-if (lite) tilt(.5, .5);
 (function idle(t = 0) {
-  if (!calm && !lite && t - last > 1500) tilt(.5 + Math.sin(t / 1500) * .32, .5 + Math.cos(t / 2100) * .22);
+  if (!calm && t - last > 1500) tilt(.5 + Math.sin(t / 1500) * .32, .5 + Math.cos(t / 2100) * .22);
   requestAnimationFrame(idle);
 })();
 
@@ -282,9 +270,10 @@ function finish() {
   $('.body').animate([{ transform: 'translateZ(12px)' }, { transform: 'translate3d(0,125%,12px)' }], { duration: D, easing: ease, fill: 'forwards' });
   const move = rise.animate([
     { transform: 'translateY(5%) scale(.94)' },
-    { transform: 'translateY(-7%) scale(1.03)', offset: .6 },
-    { transform: 'none' }], { duration: D, easing: 'ease-in-out', fill: 'forwards' });
-  if (!calm) spin.animate([{ transform: 'rotateY(-360deg)' }, { transform: 'rotateY(0deg)' }], { duration: 2400, delay: 1300, easing: 'cubic-bezier(.3,.6,.2,1)' });
+    { transform: 'translateY(-5%) scale(.95)', offset: .3 },
+    { transform: 'translateY(-18%) scale(1) rotate(-3deg)', offset: .65 },
+    { transform: 'translateY(2%) scale(1.05) rotate(1.5deg)', offset: .86 },
+    { transform: 'none' }], { duration: D, easing: 'cubic-bezier(.4,0,.6,1)', fill: 'forwards' });
   setTimeout(() => { document.body.classList.add('out-all'); if (!calm) burst(); }, D * .55);
   move.onfinish = () => {
     scene.classList.add('done'); move.cancel();
