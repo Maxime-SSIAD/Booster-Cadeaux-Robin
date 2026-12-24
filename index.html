@@ -131,6 +131,8 @@
   @media (orientation: landscape) and (max-height: 540px) { .scene { width: calc(92dvh * .625); } .row { position: static; } #agenda { top: 87%; right: max(12px, env(safe-area-inset-right)); } }
   .scene img { -webkit-user-drag: none; -webkit-touch-callout: none; pointer-events: none; }
   .food .face:not(.back) .fx1 { opacity: .1; } .food .face:not(.back) .fx2 { opacity: .04; } .food .face:not(.back) .glit { opacity: .35; }
+  #mute { position: fixed; z-index: 6; visibility: visible; top: max(8px, env(safe-area-inset-top)); right: max(8px, env(safe-area-inset-right));
+    width: 40px; height: 40px; min-height: 40px; padding: 0; border-radius: 50%; font-size: 18px; }
 </style>
 </head>
 <body>
@@ -166,6 +168,48 @@
 <button id="next">Carte suivante ➜</button>
 <div class="flash"></div>
 <canvas></canvas>
+<button id="mute" aria-label="Couper ou remettre le son">🔊</button>
+<script>
+// sons synthétisés, sans fichier
+const sfx = (() => {
+  let ac, out, noiseBuf, muted = false; const last = {};
+  try { muted = localStorage.getItem('muet') === '1'; } catch (e) {}
+  function unlock() {
+    const C = window.AudioContext || window.webkitAudioContext; if (!C) return;
+    if (!ac) {
+      ac = new C(); out = ac.createGain(); out.gain.value = .6; out.connect(ac.destination);
+      noiseBuf = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate);
+      const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    }
+    if (ac.state === 'suspended') ac.resume();
+  }
+  ['pointerdown', 'pointerup', 'touchend', 'keydown'].forEach(n => addEventListener(n, unlock, true));
+  const env = (vol, t, dur) => { const g = ac.createGain(); g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + Math.min(.04, dur / 3)); g.gain.exponentialRampToValueAtTime(.0001, t + dur); g.connect(out); return g; };
+  function noise(type, from, to, dur, vol, delay = 0) {
+    const t = ac.currentTime + delay, s = ac.createBufferSource(), f = ac.createBiquadFilter();
+    s.buffer = noiseBuf; f.type = type; f.Q.value = .8; f.frequency.setValueAtTime(from, t); f.frequency.exponentialRampToValueAtTime(to, t + dur);
+    s.connect(f); f.connect(env(vol, t, dur)); s.start(t, Math.random()); s.stop(t + dur);
+  }
+  function tone(freq, dur, vol, delay = 0, type = 'sine') {
+    const t = ac.currentTime + delay, o = ac.createOscillator(); o.type = type; o.frequency.value = freq; o.connect(env(vol, t, dur)); o.start(t); o.stop(t + dur);
+  }
+  const play = (name, gap, f) => () => {
+    if (muted || !ac || performance.now() - (last[name] || 0) < gap) return;
+    last[name] = performance.now(); f();
+  };
+  const btn = document.getElementById('mute'), label = () => btn.textContent = muted ? '🔇' : '🔊';
+  btn.addEventListener('click', () => { muted = !muted; try { localStorage.setItem('muet', muted ? '1' : '0'); } catch (e) {} label(); });
+  label();
+  return {
+    tear: play('tear', 55, () => { noise('bandpass', 1800 + Math.random() * 2500, 900, .09, .7); noise('highpass', 4000, 6000, .05, .35, .02); }),
+    whoosh: play('whoosh', 300, () => { noise('lowpass', 200, 3500, 1.3, .5); noise('bandpass', 500, 5000, 1.8, .25, .3); tone(110, 1.6, .2); }),
+    fanfare: play('fanfare', 500, () => { [523, 659, 784, 1047].forEach((f, i) => tone(f, .9, .22, i * .11, 'triangle')); [1568, 2093, 2637, 3136].forEach((f, i) => tone(f, .7, .07, .45 + i * .09)); }),
+    swipe: play('swipe', 200, () => noise('bandpass', 600, 3000, .28, .45)),
+    flip: play('flip', 150, () => { noise('bandpass', 2500, 800, .16, .35); tone(880, .18, .08, .05); }),
+    scratch: play('scratch', 70, () => noise('highpass', 2500 + Math.random() * 2000, 2000, .09, .25))
+  };
+})();
+</script>
 <script>
 const $ = s => document.querySelector(s), rnd = Math.random;
 const scene = $('.scene'), pack = $('.pack'), card = $('.card'), spin = $('.spin');
@@ -235,6 +279,7 @@ const flap = $('.flap'), rest = $('.rest'), slit = $('.slit'), spark = $('.spark
 function setTear(v) {
   if (busy) return;
   p = Math.max(p, Math.min(1, v));
+  sfx.tear();
   const pc = p * 100;
   scene.classList.toggle('tearing', p > 0);
   rest.style.clipPath = `inset(-5% -5% 80% ${pc}%)`;
@@ -258,6 +303,7 @@ function autoTear() {
 }
 function finish() {
   busy = true;
+  sfx.whoosh();
   $('.hint').textContent = '\u00a0';
   const D = calm ? 1 : 3800;
   // le bandeau arraché s'envole
@@ -274,7 +320,7 @@ function finish() {
     { transform: 'translateY(-18%) scale(1) rotate(-3deg)', offset: .65 },
     { transform: 'translateY(2%) scale(1.05) rotate(1.5deg)', offset: .86 },
     { transform: 'none' }], { duration: D, easing: 'cubic-bezier(.4,0,.6,1)', fill: 'forwards' });
-  setTimeout(() => { document.body.classList.add('out-all'); if (!calm) burst(); }, D * .55);
+  setTimeout(() => { document.body.classList.add('out-all'); sfx.fanfare(); if (!calm) burst(); }, D * .55);
   move.onfinish = () => {
     scene.classList.add('done'); move.cancel();
     card.tabIndex = 0; $('.hint').textContent = 'Touche pour retourner, glisse pour changer';
@@ -289,7 +335,7 @@ scene.addEventListener('pointermove', e => {
 });
 scene.addEventListener('pointerup', () => { if (startX !== null && !moved) autoTear(); startX = null; });
 scene.addEventListener('pointercancel', () => startX = null);
-function flip() { flipped = !flipped; spin.style.transform = `rotateY(${flipped ? 180 : 0}deg)`; }
+function flip() { sfx.flip(); flipped = !flipped; spin.style.transform = `rotateY(${flipped ? 180 : 0}deg)`; }
 const key = f => e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); f(); } };
 pack.addEventListener('keydown', key(autoTear));
 scene.addEventListener('click', () => { if (scene.classList.contains('done') && !scene.dataset.swiped) flip(); }); card.addEventListener('keydown', key(flip));
@@ -306,7 +352,7 @@ const cards = [
 cards.slice(1).forEach(c => new Image().src = c.front[0]);
 let current = 0, swapping = false;
 function go(dir) {
-  if (swapping) return; swapping = true;
+  if (swapping) return; swapping = true; sfx.swipe();
   current = (current + dir + cards.length) % cards.length;
   const c = cards[current], D = calm ? 1 : 350;
   const out = rise.animate([{ transform: rise.style.transform || 'none', opacity: 1 }, { transform: `translateX(${-120 * dir}%) rotate(${-14 * dir}deg)`, opacity: 0 }], { duration: D, easing: 'ease-in', fill: 'forwards' });
