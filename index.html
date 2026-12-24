@@ -112,6 +112,8 @@
     .hint { right: max(12px, env(safe-area-inset-right)); top: 34%; }
     button { right: max(12px, env(safe-area-inset-right)); top: 58%; }
   }
+  .out-all #next { border-color: #ffd86b; color: #ffd86b; }
+  @media (orientation: landscape) and (max-height: 540px) { #next { top: 74%; } }
 </style>
 </head>
 <body>
@@ -143,7 +145,8 @@
   </div>
 </div>
 <p class="hint">Glisse le doigt pour déchirer, ou touche</p>
-<button>Rouvrir le booster</button>
+<button id="again">Rouvrir le booster</button>
+<button id="next">Carte suivante ➜</button>
 <div class="flash"></div>
 <canvas></canvas>
 <script>
@@ -272,7 +275,33 @@ function flip() { flipped = !flipped; spin.style.transform = `rotateY(${flipped 
 const key = f => e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); f(); } };
 pack.addEventListener('keydown', key(autoTear));
 scene.addEventListener('click', () => { if (scene.classList.contains('done')) flip(); }); card.addEventListener('keydown', key(flip));
-$('button').addEventListener('click', () => location.reload());
+$('#again').addEventListener('click', () => location.reload());
+
+// cartes bonus : ajouter une ligne dans "cards" pour chaque nouvelle carte
+const [front, back] = document.querySelectorAll('.card img'), next = $('#next'), title = $('h1');
+const bonus = (src, alt) => ({ front: [src, alt], back: ['booster-web.webp', 'Dos de la carte : Cadeau de Noël'], title: '★ CARTE BONUS ★' });
+const cards = [
+  { front: [front.getAttribute('src'), front.alt], back: [back.getAttribute('src'), back.alt], title: title.textContent },
+  bonus('box-web.webp', 'Boîte surprise à déballer'),
+];
+cards.slice(1).forEach(c => new Image().src = c.front[0]);
+let current = 0, swapping = false;
+next.addEventListener('click', () => {
+  if (swapping) return; swapping = true;
+  current = (current + 1) % cards.length;
+  const c = cards[current], D = calm ? 1 : 350;
+  const out = rise.animate([{ transform: 'none', opacity: 1 }, { transform: 'translateX(-120%) rotate(-14deg)', opacity: 0 }], { duration: D, easing: 'ease-in', fill: 'forwards' });
+  out.onfinish = () => {
+    [front.src, front.alt] = c.front; [back.src, back.alt] = c.back;
+    title.textContent = c.title;
+    next.textContent = current === cards.length - 1 ? '↺ Première carte' : 'Carte suivante ➜';
+    flipped = false; spin.style.transform = 'rotateY(0deg)';
+    const enter = rise.animate([{ transform: 'translateX(120%) rotate(14deg)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: D * 1.6, easing: 'cubic-bezier(.2,1.2,.4,1)' });
+    out.cancel();
+    if (!calm) { spin.animate([{ transform: 'rotateY(-360deg)' }, { transform: 'rotateY(0deg)' }], { duration: 1000, easing: 'cubic-bezier(.3,.6,.2,1)' }); if (current) burst(); }
+    enter.onfinish = () => swapping = false;
+  };
+});
 </script>
 </body>
 </html>
