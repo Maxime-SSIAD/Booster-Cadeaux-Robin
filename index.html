@@ -242,7 +242,7 @@ function autoTear() {
 function finish() {
   busy = true;
   $('.hint').textContent = '\u00a0';
-  const D = calm ? 1 : 1900;
+  const D = calm ? 1 : 3800;
   // le bandeau arraché s'envole
   flap.animate([{ transform: flap.style.transform, opacity: 1 },
     { transform: 'translate3d(70%,-45%,80px) rotate(55deg)', opacity: 0 }], { duration: calm ? 1 : 700, easing: 'cubic-bezier(.3,0,.8,.6)', fill: 'forwards' });
@@ -255,7 +255,7 @@ function finish() {
     { transform: 'translateY(5%) scale(.94)' },
     { transform: 'translateY(-7%) scale(1.03)', offset: .6 },
     { transform: 'none' }], { duration: D, easing: 'ease-in-out', fill: 'forwards' });
-  if (!calm) spin.animate([{ transform: 'rotateY(-360deg)' }, { transform: 'rotateY(0deg)' }], { duration: 1300, delay: 650, easing: 'cubic-bezier(.3,.6,.2,1)' });
+  if (!calm) spin.animate([{ transform: 'rotateY(-360deg)' }, { transform: 'rotateY(0deg)' }], { duration: 2400, delay: 1300, easing: 'cubic-bezier(.3,.6,.2,1)' });
   setTimeout(() => { document.body.classList.add('out-all'); if (!calm) burst(); }, D * .55);
   move.onfinish = () => {
     scene.classList.add('done'); move.cancel();
