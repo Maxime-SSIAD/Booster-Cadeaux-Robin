@@ -122,6 +122,14 @@
   }
   .out-all #next { border-color: #ffd86b; color: #ffd86b; }
   @media (orientation: landscape) and (max-height: 540px) { #next { top: 74%; } }
+  .row { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; position: relative; z-index: 2; }
+  #agenda { display: none; }
+  .out-all.vr #agenda { display: inline-block; }
+  .scene { width: min(86vw, calc((100dvh - 190px) * .625), 520px); }
+  .foil { position: absolute; inset: 0; width: 100%; height: 100%; display: none; }
+  .scratch .card { transform: none !important; }
+  @media (orientation: landscape) and (max-height: 540px) { .scene { width: calc(92dvh * .625); } .row { position: static; } #agenda { top: 87%; right: max(12px, env(safe-area-inset-right)); } }
+  .scene img { -webkit-user-drag: none; -webkit-touch-callout: none; pointer-events: none; }
 </style>
 </head>
 <body>
@@ -310,6 +318,20 @@ next.addEventListener('click', () => {
     enter.onfinish = () => swapping = false;
   };
 });
+
+scene.addEventListener('dragstart', e => e.preventDefault());
+// bouton agenda (carte VR)
+const agenda = document.createElement('button'); agenda.id = 'agenda'; agenda.textContent = '📅 Ajouter à mon agenda';
+next.after(agenda);
+const row = document.createElement('div'); row.className = 'row'; $('#again').before(row); row.append($('#again'), next, agenda);
+agenda.addEventListener('click', () => {
+  if (/android/i.test(navigator.userAgent)) window.open('https://calendar.google.com/calendar/render?' + new URLSearchParams({ action: 'TEMPLATE', text: 'Mission VR + repas 🎮', dates: '20270213/20270214',
+    details: '2 h de VR à Vortex Experience puis repas à volonté à Ô Sud (Vendenheim).', location: "Vortex Experience, 4 rue de l'Industrie, Mundolsheim" }), '_blank');
+  else location.href = 'sortie-vr.ics';
+});
+const vrSrc = front.getAttribute('src');
+const isVr = () => document.body.classList.toggle('vr', front.getAttribute('src') === vrSrc);
+new MutationObserver(isVr).observe(front, { attributes: true, attributeFilter: ['src'] }); isVr();
 </script>
 </body>
 </html>
