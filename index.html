@@ -277,7 +277,7 @@ function finish() {
   setTimeout(() => { document.body.classList.add('out-all'); if (!calm) burst(); }, D * .55);
   move.onfinish = () => {
     scene.classList.add('done'); move.cancel();
-    card.tabIndex = 0; $('.hint').textContent = 'Touche la carte pour la retourner';
+    card.tabIndex = 0; $('.hint').textContent = 'Touche pour retourner, glisse pour changer';
   };
 }
 scene.addEventListener('pointerdown', e => { startX = e.clientX; moved = false; scene.setPointerCapture(e.pointerId); });
@@ -292,7 +292,7 @@ scene.addEventListener('pointercancel', () => startX = null);
 function flip() { flipped = !flipped; spin.style.transform = `rotateY(${flipped ? 180 : 0}deg)`; }
 const key = f => e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); f(); } };
 pack.addEventListener('keydown', key(autoTear));
-scene.addEventListener('click', () => { if (scene.classList.contains('done')) flip(); }); card.addEventListener('keydown', key(flip));
+scene.addEventListener('click', () => { if (scene.classList.contains('done') && !scene.dataset.swiped) flip(); }); card.addEventListener('keydown', key(flip));
 $('#again').addEventListener('click', () => location.reload());
 
 // cartes bonus : ajouter une ligne dans "cards" pour chaque nouvelle carte
@@ -305,22 +305,43 @@ const cards = [
 ];
 cards.slice(1).forEach(c => new Image().src = c.front[0]);
 let current = 0, swapping = false;
-next.addEventListener('click', () => {
+function go(dir) {
   if (swapping) return; swapping = true;
-  current = (current + 1) % cards.length;
+  current = (current + dir + cards.length) % cards.length;
   const c = cards[current], D = calm ? 1 : 350;
-  const out = rise.animate([{ transform: 'none', opacity: 1 }, { transform: 'translateX(-120%) rotate(-14deg)', opacity: 0 }], { duration: D, easing: 'ease-in', fill: 'forwards' });
+  const out = rise.animate([{ transform: rise.style.transform || 'none', opacity: 1 }, { transform: `translateX(${-120 * dir}%) rotate(${-14 * dir}deg)`, opacity: 0 }], { duration: D, easing: 'ease-in', fill: 'forwards' });
   out.onfinish = () => {
+    rise.style.transform = '';
     [front.src, front.alt] = c.front; [back.src, back.alt] = c.back;
     title.textContent = c.title;
     next.textContent = current === cards.length - 1 ? '↺ Première carte' : 'Carte suivante ➜';
     flipped = false; spin.style.transform = 'rotateY(0deg)';
-    const enter = rise.animate([{ transform: 'translateX(120%) rotate(14deg)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: D * 1.6, easing: 'cubic-bezier(.2,1.2,.4,1)' });
+    const enter = rise.animate([{ transform: `translateX(${120 * dir}%) rotate(${14 * dir}deg)`, opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: D * 1.6, easing: 'cubic-bezier(.2,1.2,.4,1)' });
     out.cancel();
     if (!calm) { spin.animate([{ transform: 'rotateY(-360deg)' }, { transform: 'rotateY(0deg)' }], { duration: 1000, easing: 'cubic-bezier(.3,.6,.2,1)' }); if (current) burst(); }
     enter.onfinish = () => swapping = false;
   };
+}
+next.addEventListener('click', () => go(1));
+
+// swipe d'une carte à l'autre : la carte suit le doigt
+let swipe = null;
+scene.addEventListener('pointerdown', e => {
+  scene.dataset.swiped = '';
+  swipe = scene.classList.contains('done') && !scene.classList.contains('scratch') && !swapping ? { x: e.clientX, y: e.clientY } : null;
 });
+scene.addEventListener('pointermove', e => {
+  if (!swipe) return;
+  const dx = e.clientX - swipe.x;
+  if (Math.abs(dx) > 10) { scene.dataset.swiped = '1'; rise.style.transform = `translateX(${dx}px) rotate(${dx / 20}deg)`; }
+});
+scene.addEventListener('pointerup', e => {
+  if (!swipe) return;
+  const dx = e.clientX - swipe.x, dy = e.clientY - swipe.y; swipe = null;
+  if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)) go(dx < 0 ? 1 : -1);
+  else rise.style.transform = '';
+});
+scene.addEventListener('pointercancel', () => { swipe = null; rise.style.transform = ''; });
 
 scene.addEventListener('dragstart', e => e.preventDefault());
 // bouton agenda (carte VR)
