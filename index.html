@@ -202,8 +202,18 @@ const sfx = (() => {
   label();
   return {
     tear: play('tear', 55, () => { noise('bandpass', 1800 + Math.random() * 2500, 900, .09, .7); noise('highpass', 4000, 6000, .05, .35, .02); }),
-    whoosh: play('whoosh', 300, () => { noise('lowpass', 200, 3500, 1.3, .5); noise('bandpass', 500, 5000, 1.8, .25, .3); tone(110, 1.6, .2); }),
-    fanfare: play('fanfare', 500, () => { [523, 659, 784, 1047].forEach((f, i) => tone(f, .9, .22, i * .11, 'triangle')); [1568, 2093, 2637, 3136].forEach((f, i) => tone(f, .7, .07, .45 + i * .09)); }),
+    // jingle original « coffre au trésor » : suspense (2 s) puis éclat
+    whoosh: play('whoosh', 300, () => {
+      noise('lowpass', 150, 3000, 2.1, .4);
+      let t = 0, gap = .24;
+      while (t < 1.95) { tone(98, .16, .28, t, 'triangle'); tone(196, .1, .08, t, 'square'); t += gap; gap = Math.max(.07, gap * .86); }
+      for (let i = 0; i < 14; i++) tone([1175, 1319, 1760, 1976, 2349][Math.random() * 5 | 0], .25, .02 + i * .003, .4 + i * .11);
+    }),
+    fanfare: play('fanfare', 500, () => {
+      noise('highpass', 7000, 3000, .9, .3);
+      [147, 294, 370, 440, 659].forEach(f => tone(f, 1.8, .13, 0, 'triangle'));
+      [[880, 0], [740, .14], [1175, .28], [1319, .5], [1760, .66]].forEach(([f, d]) => { tone(f, .8, .14, d); tone(f * 2, .4, .03, d); });
+    }),
     swipe: play('swipe', 200, () => noise('bandpass', 600, 3000, .28, .45)),
     flip: play('flip', 150, () => { noise('bandpass', 2500, 800, .16, .35); tone(880, .18, .08, .05); }),
     scratch: play('scratch', 70, () => noise('highpass', 2500 + Math.random() * 2000, 2000, .09, .25))
